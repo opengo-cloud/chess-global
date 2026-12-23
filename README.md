@@ -52,6 +52,7 @@ npm start
 - Las claves de OutNode y Supabase viven solo en el servidor; el navegador únicamente llama a `/api/...` de tu dominio.
 - Incluye cabeceras de seguridad (CSP, HSTS tras HTTPS, `X-Frame-Options`, etc.), validación de origen/JSON y límites de peticiones.
 - Hay `Dockerfile` listo para usar. Más detalles en [`DESPLIEGUE.md`](DESPLIEGUE.md).
+- También se puede publicar en **Netlify** con `netlify.toml` + `netlify/functions/api.mjs` (build `npm run build`, publish `dist`, functions `netlify/functions`), configurando las variables de entorno en Netlify.
 - Añade tu dominio publicado en Firebase Authentication → Dominios autorizados.
 
 ## Seguridad

@@ -31,6 +31,28 @@ FIREBASE_API_KEY=...
 Opcionales: `PORT` (por defecto `4173`), `HOST` (por defecto `0.0.0.0`), `TRUST_PROXY=1`
 si estás detrás de Nginx/Cloudflare/Render/Railway, `PRESENCE_TIMEOUT_MS`, `TURN_TIME_MS`.
 
+## Opción Netlify (con función serverless)
+
+El repositorio incluye `netlify/functions/api.mjs` y `netlify.toml`: las APIs
+`/api/chess`, `/api/cloud` y `/api/online` se ejecutan como función serverless en
+tu propio dominio de Netlify y las claves siguen estando solo en el servidor.
+
+En Netlify (Add new project → Import from GitHub):
+
+- Branch: `main`
+- Base directory: *(vacío)*
+- Build command: `npm run build`
+- Publish directory: `dist`
+- Functions directory: `netlify/functions`
+
+Después, en **Site configuration → Environment variables**, añade:
+`OUTNODE_API_KEY`, `OUTNODE_BASE_URL`, `OUTNODE_MODEL`, `SUPABASE_URL`,
+`SUPABASE_SECRET_KEY`, `FIREBASE_API_KEY`. Luego haz **Trigger deploy** (o
+Clear cache and deploy site) para que la función y las cabeceras se apliquen.
+
+> Si añades las variables después del primer deploy, vuelve a desplegar. No pongas
+> las claves en el repositorio ni en el formulario de build.
+
 ## Opción A: comando Node
 
 ```bash
