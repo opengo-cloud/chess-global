@@ -198,19 +198,16 @@ export function createOnlineHandler(config = {}) {
 
   // Reloj de turno en partidas online: 30 s por jugada (igual que contra la IA).
   // Si se agota sin jaque, el jugador pierde el turno (pasa); si está en jaque se
-  // juega una jugada legal por él. Los plazos viven en memoria del servidor (se
-  // comprueban en cada sondeo/jugada) y se reinician con margen si este reinicia.
+  // juega una jugada legal por él. El inicio del turno se deduce de
+  // chess_games.updated_at en Supabase (compartido entre todas las instancias
+  // serverless): así ninguna instancia puede aplicar un plazo viejo de otro turno.
   const TURN_MS = Math.max(250, Number(config.turnTimeMs) || 30000);
-  const turnDeadlines = new Map();
 
-  function armTurnDeadline(gameId) {
-    if (gameId) turnDeadlines.set(gameId, Date.now() + TURN_MS);
-  }
-
-  function turnRemainingMs(gameId) {
-    if (!gameId) return 0;
-    if (!turnDeadlines.has(gameId)) armTurnDeadline(gameId); // gracia tras reinicio
-    return Math.max(0, turnDeadlines.get(gameId) - Date.now());
+  function turnRemainingMs(gameRow, now = Date.now()) {
+    if (!gameRow || (gameRow.status || 'active') !== 'active') return 0;
+    const started = Date.parse(gameRow.updated_at || gameRow.created_at || '') || 0;
+    if (!started) return TURN_MS; // sin fecha fiable: no agotar por las dudas
+    return Math.max(0, started + TURN_MS - now);
   }
 
   async function getProfile(uid) {
@@ -396,7 +393,7 @@ export function createOnlineHandler(config = {}) {
       looks: { w: pieceLookOf(whiteRow), b: pieceLookOf(blackRow) },
       // Reloj de turno: tiempo total por jugada y lo que queda del turno actual.
       turnTimeMs: TURN_MS,
-      turnRemainingMs: (gameRow.status || 'active') === 'active' ? turnRemainingMs(gameRow.id) : 0,
+      turnRemainingMs: (gameRow.status || 'active') === 'active' ? turnRemainingMs(gameRow) : 0,
     };
   }
 
@@ -416,7 +413,6 @@ export function createOnlineHandler(config = {}) {
       prefer: 'return=representation',
     });
     const row = rows[0];
-    if (row?.id) armTurnDeadline(row.id);
     return row;
   }
 
@@ -486,15 +482,19 @@ export function createOnlineHandler(config = {}) {
       patch.last_move = null;
       Object.assign(patch, moveEndPatch(pos, gameRow, color));
     }
-    const rows = await rest(`chess_games?id=eq.${enc(gameRow.id)}`, {
-      method: 'PATCH',
-      body: patch,
-      prefer: 'return=representation',
-    });
-    const updated = Array.isArray(rows) && rows[0] ? rows[0] : { ...gameRow, ...patch };
-    if ((updated.status || 'active') === 'active') armTurnDeadline(updated.id);
-    else turnDeadlines.delete(updated.id);
-    return updated;
+    // Actualización condicional por seq/turno/estado: si otra instancia ya jugó o
+    // aplicó el tiempo agotado, no se duplica el pase ni la jugada automática.
+    const rows = await rest(
+      `chess_games?id=eq.${enc(gameRow.id)}&seq=eq.${Number(gameRow.seq) || 0}&status=eq.active&turn=eq.${color}`,
+      {
+        method: 'PATCH',
+        body: patch,
+        prefer: 'return=representation',
+      },
+    );
+    const updated = Array.isArray(rows) && rows[0] ? rows[0] : null;
+    if (updated) return updated;
+    return (await getGame(gameRow.id)) || { ...gameRow, ...patch };
   }
 
   // ------------------------------------------------------------ emparejamiento
@@ -656,7 +656,6 @@ export function createOnlineHandler(config = {}) {
   // la app…) o se desconectó. El que se queda es el «ganador» técnico para poder
   // deducir en el cliente quién se fue; no cuenta como victoria ni derrota.
   async function abortGame(gameRow, { winnerUid = null, reason = 'leave' } = {}) {
-    turnDeadlines.delete(gameRow.id);
     const patch = {
       status: 'aborted',
       result: reason === 'disconnect' ? 'abandoned_disconnect' : 'abandoned',
@@ -919,7 +918,7 @@ export function createOnlineHandler(config = {}) {
           const otherUid = gameRow.white_uid === uid ? gameRow.black_uid : gameRow.white_uid;
           if (await isUserDisconnected(otherUid)) {
             gameRow = await abortGame(gameRow, { winnerUid: uid, reason: 'disconnect' });
-          } else if (turnRemainingMs(gameRow.id) <= 0) {
+          } else if (turnRemainingMs(gameRow) <= 0) {
             // Se agotó el tiempo del turno: pasa el turno o se juega una jugada
             // legal si quien tenía el turno estaba en jaque.
             gameRow = await applyTurnTimeout(gameRow);
@@ -940,7 +939,7 @@ export function createOnlineHandler(config = {}) {
         if ((gameRow.turn || 'w') !== color) return sendJson(res, 409, { ok: false, error: 'not_your_turn' });
         // Si el tiempo del turno ya se agotó, la jugada no vale: se aplica el
         // tiempo agotado (pasar o jugada automática en jaque) y se avisa.
-        if (turnRemainingMs(gameRow.id) <= 0) {
+        if (turnRemainingMs(gameRow) <= 0) {
           const updated = await applyTurnTimeout(gameRow);
           return sendJson(res, 409, {
             ok: false,
@@ -975,15 +974,25 @@ export function createOnlineHandler(config = {}) {
           last_move: { from: mv.from, to: mv.to },
         };
         Object.assign(patch, moveEndPatch(pos, gameRow, mv.color));
-        const rows = await rest(`chess_games?id=eq.${enc(gameRow.id)}`, {
-          method: 'PATCH',
-          body: patch,
-          prefer: 'return=representation',
-        });
-        const updated = Array.isArray(rows) && rows[0] ? rows[0] : { ...gameRow, ...patch };
-        // Nuevo turno: se reinicia el reloj de 30 s (o se limpia si terminó).
-        if ((updated.status || 'active') === 'active') armTurnDeadline(updated.id);
-        else turnDeadlines.delete(updated.id);
+        // Actualización condicional: evita pisar una jugada/tiempo agotado que otra
+        // instancia serverless haya aplicado a la vez.
+        const rows = await rest(
+          `chess_games?id=eq.${enc(gameRow.id)}&seq=eq.${Number(gameRow.seq) || 0}&status=eq.active`,
+          {
+            method: 'PATCH',
+            body: patch,
+            prefer: 'return=representation',
+          },
+        );
+        const updated = Array.isArray(rows) && rows[0] ? rows[0] : null;
+        if (!updated) {
+          const latest = await getGame(gameRow.id);
+          return sendJson(res, 409, {
+            ok: false,
+            error: 'conflict',
+            game: latest ? await gameStateFor(latest, uid) : null,
+          });
+        }
         const state = await gameStateFor(updated, uid);
         return sendJson(res, 200, { ok: true, game: state });
       });

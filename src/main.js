@@ -1989,12 +1989,21 @@ function commitOnlinePlayerMove(request) {
       if (online && !online.pollTimer) scheduleOnlinePoll();
       return;
     }
-    if (res && (res.error === 'illegal_move' || res.error === 'not_your_turn' || res.error === 'game_over' || res.error === 'turn_timeout')) {
-      // El servidor no aceptó la jugada (o se agotó el tiempo): se recupera su
-      // estado y se reemplaza el tablero local.
+    if (
+      res
+      && (res.error === 'illegal_move'
+        || res.error === 'not_your_turn'
+        || res.error === 'game_over'
+        || res.error === 'turn_timeout'
+        || res.error === 'conflict')
+    ) {
+      // El servidor no aceptó la jugada (o se agotó el tiempo / otra petición se
+      // adelantó): se recupera su estado y se reemplaza el tablero local.
       online.needsResync = true;
       online.appliedMoves = 0; // fuerza la reconstrucción completa
-      if (res.error !== 'turn_timeout') flashHint('La partida se ha actualizado con el estado del servidor.', 2400);
+      if (res.error !== 'turn_timeout' && res.error !== 'conflict') {
+        flashHint('La partida se ha actualizado con el estado del servidor.', 2400);
+      }
       await onlinePollOnce(token);
       if (online && online.token === token && !gameOver && screen === 'game' && !online.pollTimer) scheduleOnlinePoll();
       return;
