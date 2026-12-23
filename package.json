@@ -1,0 +1,23 @@
+{
+  "name": "chess-global",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Chess Global: ajedrez con 5 rivales (Lucas, Ian, Lucy, Sofia y Julio) que comentan la partida.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "start": "node server/prod.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "chess.js": "^1.4.0",
+    "firebase": "^13.5.1"
+  },
+  "devDependencies": {
+    "vite": "^8.4.5"
+  }
+}

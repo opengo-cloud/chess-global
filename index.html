@@ -1,0 +1,555 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#1c130d" />
+    <meta name="description" content="Chess Global: juega al ajedrez contra Lucas, Ian, Lucy, Sofia y Julio. Cinco rivales con personalidad propia que comentan la partida." />
+    <title>Chess Global · Ajedrez con carácter</title>
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/favicon.png" />
+  </head>
+  <body class="auth-locked">
+    <!-- Pantalla de inicio de sesión (se muestra hasta iniciar sesión con Google) -->
+    <div class="login-gate" id="loginGate" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
+      <div class="login-card">
+        <img class="login-logo" src="/logo.png" alt="Chess Global" draggable="false" />
+        <h1 class="login-title" id="loginTitle">Chess <span>Global</span></h1>
+        <p class="login-sub" id="loginSub">Inicia sesión para empezar a jugar.</p>
+        <button type="button" class="login-google" id="loginGoogleBtn" disabled>
+          <svg class="login-google-icon" viewBox="0 0 48 48" width="20" height="20" aria-hidden="true">
+            <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+            <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+            <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+            <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+          </svg>
+          <span id="loginGoogleLabel">Comprobando sesión…</span>
+        </button>
+        <p class="login-error" id="loginError" role="alert" hidden></p>
+        <p class="login-note">Al entrar por primera vez necesitas una cuenta de Google.</p>
+      </div>
+    </div>
+
+    <div class="app">
+      <!-- ============================== MENÚ PRINCIPAL ============================== -->
+      <section class="menu-view" id="menuView" aria-label="Menú principal">
+        <header class="menu-brand" id="menuBrand">
+          <button type="button" class="config-fab" id="menuConfigBtn" aria-label="Configuración" title="Configuración">
+            <span class="config-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="3.2"/>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+              </svg>
+            </span>
+          </button>
+          <button type="button" class="perfil-fab" id="menuPerfilBtn" aria-label="Perfil" title="Perfil" aria-haspopup="menu" aria-expanded="false">
+            <span class="perfil-avatar is-sm" id="menuPerfilAvatar" aria-hidden="true"></span>
+            <span class="perfil-notif-badge" id="menuPerfilBadge" hidden>0</span>
+          </button>
+          <!-- Menú que se despliega bajo el perfil: Perfil y Notificaciones. -->
+          <div class="perfil-menu" id="perfilMenu" role="menu" aria-label="Perfil y notificaciones" hidden>
+            <button type="button" class="perfil-menu-item" id="perfilMenuPerfil" role="menuitem">
+              <span class="perfil-menu-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c1.5-3.6 4.2-5.2 7.5-5.2s6 1.6 7.5 5.2"/></svg>
+              </span>
+              <span>Perfil</span>
+            </button>
+            <button type="button" class="perfil-menu-item" id="perfilMenuNotif" role="menuitem">
+              <span class="perfil-menu-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+              </span>
+              <span>Notificaciones</span>
+              <span class="perfil-menu-badge" id="perfilMenuBadge" hidden>0</span>
+            </button>
+          </div>
+          <img class="brand-logo" src="/logo.png" alt="Chess Global" draggable="false" />
+          <h1 class="menu-name">Chess <span>Global</span></h1>
+        </header>
+
+        <div class="menu-home" id="menuHome">
+          <!-- Sala en Inicio: tu foto de perfil (pieza con tu ropa) a la derecha y la
+               de tu compañero a la izquierda, girada para quedar de frente. -->
+          <div class="home-room" id="homeRoom" hidden aria-label="Jugadores de la sala">
+            <div class="home-room-side is-partner" id="homeRoomPartner">
+              <span class="home-room-avatar" id="homeRoomPartnerAvatar" aria-hidden="true"></span>
+              <span class="home-room-name" id="homeRoomPartnerName"></span>
+              <span class="home-room-user" id="homeRoomPartnerUser"></span>
+              <span class="home-room-chip" id="homeRoomPartnerChip"></span>
+            </div>
+            <div class="home-room-side is-me" id="homeRoomMe">
+              <span class="home-room-avatar" id="homeRoomMeAvatar" aria-hidden="true"></span>
+              <span class="home-room-name" id="homeRoomMeName"></span>
+              <span class="home-room-user" id="homeRoomMeUser"></span>
+              <span class="home-room-chip" id="homeRoomMeChip"></span>
+            </div>
+          </div>
+
+          <div class="menu-choices">
+            <button type="button" class="menu-choice menu-choice-start" id="menuStartBtn">
+              <span class="menu-choice-kicker" id="menuStartKicker">Empezar partida</span>
+              <span class="menu-choice-title" id="menuStartTitle">Jugar</span>
+              <span class="menu-choice-sub" id="menuStartSub">Contra Lucas</span>
+              <span class="menu-choice-arrow" aria-hidden="true">→</span>
+            </button>
+            <button type="button" class="menu-choice" id="menuTutorialBtn">
+              <span class="menu-choice-kicker">Aprende a mover</span>
+              <span class="menu-choice-title">Tutorial</span>
+              <span class="menu-choice-sub">Cada pieza, sus direcciones y los puntos</span>
+              <span class="menu-choice-arrow" aria-hidden="true">→</span>
+            </button>
+          </div>
+
+          <!-- Barra flotante de la sala (arriba del logo). En escritorio muestra el
+               estado y Salir; en móvil además lleva dentro las dos fotos de perfil
+               (compañero a la izquierda, girado, y tú a la derecha). -->
+          <div class="home-room-bar" id="homeRoomBar" hidden>
+            <div class="home-room-mplayers" id="homeRoomMobilePlayers" hidden>
+              <div class="home-room-mplayer is-partner" id="homeRoomMobilePartner">
+                <span class="home-room-mavatar" id="homeRoomMobilePartnerAvatar" aria-hidden="true"></span>
+                <span class="home-room-mtext">
+                  <span class="home-room-mname" id="homeRoomMobilePartnerName"></span>
+                  <span class="home-room-muser" id="homeRoomMobilePartnerUser"></span>
+                  <span class="home-room-chip" id="homeRoomMobilePartnerChip"></span>
+                </span>
+              </div>
+              <div class="home-room-mplayer is-me" id="homeRoomMobileMe">
+                <span class="home-room-mavatar" id="homeRoomMobileMeAvatar" aria-hidden="true"></span>
+                <span class="home-room-mtext">
+                  <span class="home-room-mname" id="homeRoomMobileMeName"></span>
+                  <span class="home-room-muser" id="homeRoomMobileMeUser"></span>
+                  <span class="home-room-chip" id="homeRoomMobileMeChip"></span>
+                </span>
+              </div>
+            </div>
+            <div class="home-room-bar-main">
+              <div class="home-room-status">
+                <span class="home-room-count" id="homeRoomCount" aria-live="polite">0/2</span>
+                <span class="home-room-msg" id="homeRoomMsg" role="status" aria-live="polite"></span>
+              </div>
+              <button type="button" class="btn btn-soft home-room-leave" id="homeRoomLeaveBtn" hidden>Salir</button>
+            </div>
+          </div>
+
+          <div class="menu-bottom-row">
+            <button type="button" class="menu-rival-btn" id="menuRivalBtn" aria-label="Tu Rival: Lucas · El clásico de siempre" title="Tu Rival · Lucas">
+              <span class="menu-rival-logo" id="menuRivalLogo" aria-hidden="true"></span>
+            </button>
+            <button type="button" class="ropa-fab" id="menuRopaBtn" aria-label="Ropa: personalizar piezas y tablero" title="Ropa">
+              <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/>
+              </svg>
+            </button>
+            <button type="button" class="ropa-fab icon-fab buscar-fab" id="menuBuscarBtn" aria-label="Buscar jugadores" title="Buscar jugadores">
+              <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="7"/>
+                <path d="m20.2 20.2-3.8-3.8"/>
+              </svg>
+            </button>
+            <button type="button" class="ropa-fab icon-fab salas-fab" id="menuSalasBtn" aria-label="Salas: invitar a un amigo" title="Salas" hidden>
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="9" cy="8" r="3.2"/>
+                <path d="M2.8 19.5c.5-3.2 3-5.2 6.2-5.2s5.7 2 6.2 5.2"/>
+                <circle cx="17.2" cy="9" r="2.4"/>
+                <path d="M16.9 14.5c2.6.2 4.2 1.9 4.6 4.8"/>
+              </svg>
+              <span class="salas-badge" id="salasBadge" hidden></span>
+            </button>
+          </div>
+        </div>
+
+        <div class="menu-rival" id="menuRival" hidden>
+          <button type="button" class="close-btn" id="rivalBackBtn" aria-label="Cerrar" title="Cerrar">✕</button>
+          <div class="chars-head">
+            <div>
+              <h2 class="chars-title">Tu Rival</h2>
+              <p class="chars-sub">Este es el contrincante contra el que vas a jugar ahora mismo.</p>
+            </div>
+          </div>
+          <div class="rival-card" id="rivalCard">
+            <div class="rival-avatar" id="rivalAvatar"></div>
+            <div class="rival-info">
+              <p class="rival-kicker">Tu rival</p>
+              <div class="rival-name-row">
+                <h2 class="rival-name" id="rivalName">Lucas</h2>
+                <span class="rival-badge" id="rivalBadge" hidden></span>
+              </div>
+              <p class="rival-role" id="rivalRole">El clásico de siempre</p>
+              <p class="rival-desc" id="rivalDesc"></p>
+              <div class="rival-meta" id="rivalMeta"></div>
+            </div>
+          </div>
+          <div class="chars-foot">
+            <p class="chars-selected" id="rivalFootText"></p>
+            <div class="chars-foot-actions">
+              <button type="button" class="btn btn-soft" id="rivalChangeBtn">Cambiar rival</button>
+              <button type="button" class="btn btn-primary btn-big" id="rivalStartBtn">Jugar</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="menu-characters" id="menuCharacters" hidden>
+          <button type="button" class="close-btn" id="menuBackBtn" aria-label="Cerrar" title="Cerrar">✕</button>
+          <div class="chars-head">
+            <div>
+              <h2 class="chars-title">Personajes</h2>
+              <p class="chars-sub">Elige contra quién quieres jugar. Cada uno tiene su estilo, su voz y sus propios comentarios.</p>
+            </div>
+          </div>
+          <div class="chars-grid" id="charsGrid" role="radiogroup" aria-label="Personajes"></div>
+          <div class="chars-foot">
+            <p class="chars-selected" id="charsSelected"></p>
+            <button type="button" class="btn btn-primary btn-big" id="charsStartBtn">Jugar</button>
+          </div>
+        </div>
+
+        <div class="menu-tutorial" id="menuTutorial" hidden>
+          <button type="button" class="close-btn" id="tutorialCloseBtn" aria-label="Cerrar" title="Cerrar">✕</button>
+          <div class="chars-head">
+            <div>
+              <h2 class="chars-title">Tutorial</h2>
+              <p class="chars-sub">Elige una pieza para ver hacia dónde se mueve. Las marcas del tablero son las mismas que verás en partida al mantener pulsada una pieza.</p>
+            </div>
+          </div>
+          <div class="tutorial-pieces" id="tutorialPieces" role="tablist" aria-label="Elige una pieza"></div>
+          <div class="tutorial-layout">
+            <div class="tutorial-board-wrap">
+              <div class="board tutorial-board" id="tutorialBoard" role="img" aria-label="Tablero de ejemplo del tutorial"></div>
+            </div>
+            <div class="tutorial-side">
+              <div class="tutorial-info" id="tutorialInfo" aria-live="polite"></div>
+              <div class="tutorial-legend">
+                <p class="tutorial-legend-title">Qué significan las marcas</p>
+                <ul>
+                  <li><span class="legend-dot is-safe" aria-hidden="true"></span><span><strong>Punto blanco:</strong> casilla segura. El rival no puede sacar ventaja si mueves ahí.</span></li>
+                  <li><span class="legend-dot is-caution" aria-hidden="true"></span><span><strong>Punto rojo:</strong> puedes ir, pero el rival puede comerte o forzarte un cambio que te perjudica.</span></li>
+                  <li><span class="legend-piece is-safe" aria-hidden="true"></span><span><strong>Pieza con borde blanco:</strong> puedes capturarla y es una captura segura.</span></li>
+                  <li><span class="legend-piece is-danger" aria-hidden="true"></span><span><strong>Pieza con borde rojo:</strong> puedes capturarla, pero hay peligro (te la pueden recuperar o el cambio no conviene).</span></li>
+                </ul>
+                <p class="tutorial-note">
+                  <span class="tutorial-mouse" aria-hidden="true"></span>
+                  <span>En partida: mantén pulsado el clic izquierdo sobre tu pieza: <strong>punto blanco = seguro</strong>, <strong>punto rojo = hay o puede haber peligro</strong>.</span>
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="menu-ropa" id="menuRopa" hidden>
+          <button type="button" class="close-btn" id="ropaCloseBtn" aria-label="Cerrar" title="Cerrar">✕</button>
+          <div class="chars-head">
+            <div>
+              <h2 class="chars-title">Ropa</h2>
+              <p class="chars-sub">Cambia el estilo y el color de tus piezas y del tablero. En partidas online tus piezas se ven con tu ropa también para el rival; tu tablero solo lo ves tú. Se guarda para la próxima vez.</p>
+            </div>
+          </div>
+          <div class="ropa-layout">
+            <div class="ropa-live">
+              <p class="ropa-label">Ejemplo · 2 tuyas, 2 del rival y el tablero</p>
+              <div class="ropa-live-board-wrap">
+                <div class="ropa-live-board" id="ropaPreview" role="img" aria-label="Ejemplo de cómo se verían tus piezas y el tablero"></div>
+              </div>
+            </div>
+            <div class="ropa-options">
+              <div class="ropa-section">
+                <h3 class="ropa-title">Piezas</h3>
+                <p class="ropa-label">Estilo</p>
+                <div class="ropa-grid" id="ropaPiezasEstilo" role="radiogroup" aria-label="Estilo de las piezas"></div>
+                <p class="ropa-label">Color</p>
+                <div class="ropa-grid" id="ropaPiezas" role="radiogroup" aria-label="Color de las piezas"></div>
+              </div>
+              <div class="ropa-section">
+                <h3 class="ropa-title">Tablero</h3>
+                <p class="ropa-label">Estilo</p>
+                <div class="ropa-grid" id="ropaTablerosEstilo" role="radiogroup" aria-label="Estilo del tablero"></div>
+                <p class="ropa-label">Color</p>
+                <div class="ropa-grid" id="ropaTableros" role="radiogroup" aria-label="Color del tablero"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="menu-perfiles" id="menuPerfiles" hidden>
+          <button type="button" class="close-btn" id="perfilesCloseBtn" aria-label="Cerrar" title="Cerrar">✕</button>
+          <h2 class="perfil-view-title">Perfil</h2>
+          <p class="perfil-view-sub">Tu perfil de Chess Global. Así te ven los demás jugadores.</p>
+          <div class="perfil-hero" id="perfilHero" role="region" aria-label="Perfil"></div>
+          <div class="perfil-board" id="perfilBoardCard">
+            <div class="perfil-board-head">
+              <h3 class="perfil-board-title">Así se ve tu tablero en partida</h3>
+              <p class="perfil-board-sub" id="perfilBoardLook"></p>
+            </div>
+            <div class="perfil-board-wrap">
+              <div class="board perfil-board-grid" id="perfilBoardPreview" role="img" aria-label="Vista previa de tu tablero en partida con tu ropa actual"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="menu-config" id="menuConfig" hidden>
+          <button type="button" class="close-btn" id="configCloseBtn" aria-label="Cerrar" title="Cerrar">✕</button>
+          <h2 class="perfil-view-title">Configuración</h2>
+          <p class="perfil-view-sub">Ajustes de Chess Global.</p>
+          <div class="config-card">
+            <div class="config-row">
+              <div class="config-row-text">
+                <span class="config-row-title">Partida de fondo</span>
+                <span class="config-row-desc">Muestra una partida IA vs IA detrás del menú de inicio.</span>
+              </div>
+              <button type="button" class="config-switch is-on" id="configBgToggle" role="switch" aria-checked="true" aria-label="Partida de fondo">
+                <span class="config-switch-knob"></span>
+              </button>
+            </div>
+            <div class="config-row">
+              <div class="config-row-text">
+                <span class="config-row-title">Puntos rojos</span>
+                <span class="config-row-desc">Muestra los puntos rojos de peligro al mover tus piezas. Desactívalo para jugar sin ellos, también contra la IA.</span>
+              </div>
+              <button type="button" class="config-switch is-on" id="configRiskDotsToggle" role="switch" aria-checked="true" aria-label="Puntos rojos">
+                <span class="config-switch-knob"></span>
+              </button>
+            </div>
+            <div class="config-section-head">
+              <h3 class="config-section-title">MultiJugador</h3>
+              <p class="config-section-sub">Juega contra otras personas, sigue perfiles y crea salas con tus amigos.</p>
+            </div>
+            <div class="config-row">
+              <div class="config-row-text">
+                <span class="config-row-title">Modo multijugador</span>
+                <span class="config-row-desc">El botón Jugar pasa a ser «Online mode» y busca una partida contra otro jugador.</span>
+              </div>
+              <button type="button" class="config-switch" id="configMultiplayerToggle" role="switch" aria-checked="false" aria-label="Modo multijugador">
+                <span class="config-switch-knob"></span>
+              </button>
+            </div>
+            <div class="config-row">
+              <div class="config-row-text">
+                <span class="config-row-title">Permitir invitaciones</span>
+                <span class="config-row-desc">Deja que tus amigos te inviten a sus salas.</span>
+              </div>
+              <button type="button" class="config-switch is-on" id="configInvitesToggle" role="switch" aria-checked="true" aria-label="Permitir invitaciones">
+                <span class="config-switch-knob"></span>
+              </button>
+            </div>
+            <div class="config-row">
+              <div class="config-row-text">
+                <span class="config-row-title">Salas</span>
+                <span class="config-row-desc">Muestra el botón de Salas (icono de dos personas) para invitar a tus amigos y jugar cuando los dos estéis con «Todo listo».</span>
+              </div>
+              <button type="button" class="config-switch is-on" id="configRoomsToggle" role="switch" aria-checked="true" aria-label="Salas">
+                <span class="config-switch-knob"></span>
+              </button>
+            </div>
+            <div class="config-row config-account-row">
+              <div class="config-row-text">
+                <span class="config-row-title">Cuenta</span>
+                <span class="config-row-desc" id="configAccountText">Sin sesión iniciada</span>
+              </div>
+              <button type="button" class="config-logout" id="configLogoutBtn" hidden>Cerrar sesión</button>
+            </div>
+            <p class="config-note" id="configNote">Los ajustes MultiJugador se guardan en tu cuenta.</p>
+          </div>
+        </div>
+
+        <!-- ============================== NOTIFICACIONES / BUZÓN ============================== -->
+        <div class="menu-notificaciones" id="menuNotificaciones" hidden>
+          <button type="button" class="close-btn" id="notificacionesCloseBtn" aria-label="Cerrar" title="Cerrar">✕</button>
+          <h2 class="perfil-view-title">Notificaciones</h2>
+          <p class="perfil-view-sub">Invitaciones a salas, avisos de salida y partidas de sala.</p>
+          <div class="notif-toolbar">
+            <button type="button" class="notif-refresh-btn" id="notifRefreshBtn" aria-label="Actualizar notificaciones" title="Actualizar notificaciones">
+              <svg class="notif-refresh-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+                <path d="M21 3v6h-6"/>
+              </svg>
+              <span>Actualizar</span>
+            </button>
+            <button type="button" class="notif-clear-btn" id="notifClearBtn" aria-label="Borrar notificaciones" title="Borrar notificaciones">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 6h18"/>
+                <path d="M8 6V4h8v2"/>
+                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+                <path d="M10 11v6"/>
+                <path d="M14 11v6"/>
+              </svg>
+            </button>
+          </div>
+          <p class="notif-note" id="notifNote" role="status" aria-live="polite"></p>
+          <div class="notif-list" id="notifList"></div>
+        </div>
+
+        <!-- ============================== ONLINE: BUSCANDO PARTIDA ============================== -->
+        <div class="menu-online" id="menuOnline" hidden>
+          <button type="button" class="close-btn" id="onlineCancelBtn" aria-label="Cancelar búsqueda" title="Cancelar búsqueda">✕</button>
+          <div class="online-card" role="region" aria-labelledby="onlineTitle">
+            <p class="online-kicker" id="onlineKicker">Multijugador</p>
+            <h2 class="online-title" id="onlineTitle">Buscando partida…</h2>
+            <p class="online-sub" id="onlineSub">Conectando con el servidor…</p>
+            <div class="online-versus" aria-hidden="true">
+              <span class="online-side online-me">
+                <span class="perfil-avatar is-lg" id="onlineMeAvatar"></span>
+              </span>
+              <span class="online-vs">VS</span>
+              <span class="online-side online-rival" id="onlineRivalSlot">
+                <span class="online-rival-mark">?</span>
+                <span class="online-radar"></span>
+              </span>
+            </div>
+            <p class="online-status" id="onlineStatus" role="status" aria-live="polite">
+              <span class="online-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span id="onlineStatusText">Buscando otro jugador…</span>
+            </p>
+            <p class="online-timer" id="onlineTimer" hidden>0 s</p>
+            <div class="online-actions">
+              <button type="button" class="btn btn-primary" id="onlineRetryBtn" hidden>Reintentar</button>
+              <button type="button" class="btn btn-soft" id="onlineCancelBtn2">Cancelar búsqueda</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ============================== BUSCAR JUGADORES ============================== -->
+        <div class="menu-buscar" id="menuBuscar" hidden>
+          <button type="button" class="close-btn" id="buscarCloseBtn" aria-label="Cerrar" title="Cerrar">✕</button>
+          <div class="chars-head">
+            <div>
+              <h2 class="chars-title">Buscar jugadores</h2>
+              <p class="chars-sub">Busca perfiles por su nombre de usuario y síguelos. Si os seguís los dos, tendréis <strong>Amistad</strong> y podréis invitaros a salas.</p>
+            </div>
+          </div>
+          <form class="buscar-form" id="buscarForm" role="search" novalidate>
+            <input type="search" id="buscarInput" class="buscar-input" placeholder="nombre de usuario" aria-label="Buscar por nombre de usuario" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" />
+            <button type="submit" class="btn btn-primary buscar-submit" id="buscarSubmitBtn">Buscar</button>
+          </form>
+          <p class="buscar-status" id="buscarStatus" role="status" aria-live="polite"></p>
+          <div class="buscar-results" id="buscarResults"></div>
+        </div>
+
+        <!-- ============================== PERFIL PÚBLICO (ROUTER DE PERFILES) ============================== -->
+        <div class="menu-perfil-publico" id="menuPerfilPublico" hidden>
+          <button type="button" class="close-btn" id="perfilPublicoCloseBtn" aria-label="Cerrar" title="Cerrar">✕</button>
+          <h2 class="perfil-view-title" id="perfilPublicoTitulo">Perfil</h2>
+          <p class="perfil-view-sub" id="perfilPublicoSub">Perfil público de otro jugador.</p>
+          <div class="perfil-hero" id="perfilPublicoHero" role="region" aria-label="Perfil público"></div>
+          <div class="perfil-board" id="perfilPublicoBoardCard">
+            <div class="perfil-board-head">
+              <h3 class="perfil-board-title" id="perfilPublicoBoardTitle">Su tablero</h3>
+              <p class="perfil-board-sub" id="perfilPublicoBoardSub"></p>
+            </div>
+            <div class="perfil-board-wrap">
+              <div class="board perfil-board-grid" id="perfilPublicoBoardPreview" role="img" aria-label="Tablero y piezas del perfil"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================== PARTIDA ============================== -->
+      <section class="game-view" id="gameView" hidden aria-label="Partida de ajedrez">
+        <div class="game-grid">
+          <section class="board-col" aria-label="Tablero de ajedrez">
+            <div class="players-row" aria-label="Jugadores">
+              <div class="player-bar" id="barOpponent">
+                <span class="bar-avatar-slot" id="oppBarAvatar"></span>
+                <div class="bar-info">
+                  <div class="bar-name"><span id="oppBarName">Lucas</span> <span class="bar-tag" id="oppBarTag">Negras</span> <span class="turn-dot" id="dotOpponent" aria-hidden="true"></span></div>
+                  <div class="captured" id="capturedByOpponent" aria-label="Piezas capturadas por Lucas"></div>
+                </div>
+                <span class="material" id="materialOpponent"></span>
+                <div class="comment-slot" id="commentSlot" aria-live="polite" aria-label="Comentario del rival">
+                  <div class="comment-bubble" id="opponentComment" role="status" hidden>
+                    <span class="comment-text" id="commentText"></span>
+                  </div>
+                </div>
+              </div>
+              <div class="player-bar" id="barPlayer">
+                <span class="bar-avatar-slot" id="playerBarAvatar" aria-hidden="true"></span>
+                <div class="bar-info">
+                  <div class="bar-name">Tú <span class="bar-tag" id="playerBarTag">Blancas</span> <span class="turn-dot" id="dotPlayer" aria-hidden="true"></span></div>
+                  <div class="captured" id="capturedByPlayer" aria-label="Piezas capturadas por ti"></div>
+                </div>
+                <span class="material" id="materialPlayer"></span>
+              </div>
+            </div>
+
+            <div class="board-wrap">
+              <div class="board" id="board" role="grid" aria-label="Tablero de ajedrez. Mantén pulsado el clic izquierdo sobre una pieza blanca y suéltala en un destino: punto blanco si es seguro y punto rojo si hay o puede haber peligro."></div>
+
+              <!-- Contador de turno en la esquina del tablero: rojo en tu turno, blanco en el del rival -->
+              <div class="turn-counter" id="turnCounter" role="timer" hidden>
+                <span class="turn-counter-label" id="turnCounterLabel">Tu turno</span>
+                <span class="turn-counter-time" id="turnCounterTime">30s</span>
+              </div>
+
+              <div class="overlay promo" id="promo" hidden>
+                <div class="overlay-card promo-card" role="dialog" aria-modal="true" aria-labelledby="promoTitle">
+                  <h3 id="promoTitle">Corona tu peón</h3>
+                  <p>Elige la pieza en la que se convierte.</p>
+                  <div class="promo-options">
+                    <button type="button" class="promo-btn" data-piece="q"><span class="piece w promo-piece" aria-hidden="true"></span><span>Dama</span></button>
+                    <button type="button" class="promo-btn" data-piece="r"><span class="piece w promo-piece" aria-hidden="true"></span><span>Torre</span></button>
+                    <button type="button" class="promo-btn" data-piece="b"><span class="piece w promo-piece" aria-hidden="true"></span><span>Alfil</span></button>
+                    <button type="button" class="promo-btn" data-piece="n"><span class="piece w promo-piece" aria-hidden="true"></span><span>Caballo</span></button>
+                  </div>
+                  <button type="button" class="link-btn" data-action="cancel-promo">Cancelar jugada</button>
+                </div>
+              </div>
+
+              <div class="overlay result" id="result" hidden></div>
+            </div>
+
+            <!-- Solo en partidas de sala (no en Online Mode): termina la partida y sale. -->
+            <button type="button" class="btn btn-soft room-end-btn" id="roomEndGameBtn" hidden>Terminar Partida</button>
+
+            <p class="game-toast" id="hint" role="status" aria-live="polite" hidden><span id="hintText"></span></p>
+          </section>
+        </div>
+      </section>
+    </div>
+
+    <!-- Salas e invitaciones (capa flotante sobre el menú) -->
+    <div class="rooms-layer" id="roomsLayer" hidden>
+      <div class="rooms-backdrop" id="roomsBackdrop"></div>
+
+      <div class="salas-popover" id="salasPopover" role="dialog" aria-modal="true" aria-labelledby="salasPopoverTitle" hidden>
+        <button type="button" class="close-btn" id="salasPopoverClose" aria-label="Cerrar" title="Cerrar">✕</button>
+        <p class="salas-kicker">Salas · 2 jugadores</p>
+        <h2 class="salas-title" id="salasPopoverTitle">Invitar a un amigo</h2>
+        <p class="salas-sub">Solo puedes invitar a quienes tienes en <strong>Amistad</strong> (os seguís los dos).</p>
+        <p class="salas-note" id="salasFriendsNote" role="status" aria-live="polite"></p>
+        <div class="salas-friends" id="salasFriends"></div>
+        <div class="salas-foot">
+          <button type="button" class="btn btn-soft btn-sm" id="salasFindBtn">Buscar personas</button>
+        </div>
+      </div>
+
+      <div class="room-panel" id="roomPanel" role="dialog" aria-modal="true" aria-labelledby="roomPanelTitle" hidden>
+        <button type="button" class="close-btn" id="roomCloseBtn" aria-label="Cerrar" title="Cerrar">✕</button>
+        <p class="room-kicker" id="roomKicker">Sala de 2</p>
+        <h2 class="room-title" id="roomPanelTitle">Sala</h2>
+        <div class="room-closeup" id="roomCloseup" hidden></div>
+        <div class="room-players" id="roomPlayers" hidden></div>
+        <div class="room-ready-box" id="roomReadyBox" hidden>
+          <p class="room-ready-count" id="roomReadyCount" aria-live="polite">0/2</p>
+          <p class="room-ready-msg" id="roomReadyMsg" aria-live="polite"></p>
+        </div>
+        <p class="room-note" id="roomNote" role="status" aria-live="polite"></p>
+        <div class="room-actions">
+          <button type="button" class="btn btn-primary btn-big room-ready-btn" id="roomReadyBtn" hidden>Todo listo</button>
+          <button type="button" class="btn btn-soft" id="roomCancelBtn">Cancelar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Aviso breve cuando llega una notificación nueva -->
+    <div class="notif-toast" id="notifToast" role="status" aria-live="polite" hidden>
+      <svg class="notif-toast-icon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/>
+        <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+      </svg>
+      <span id="notifToastText">Te ha llegado una notificación</span>
+    </div>
+
+    <!-- Partida de fondo IA vs IA (solo visible en los menús) -->
+    <div class="bg-chess is-hidden" id="bgChess" aria-hidden="true"></div>
+
+    <div class="ghost" id="ghost" hidden aria-hidden="true"></div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
