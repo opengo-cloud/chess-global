@@ -12,6 +12,17 @@
 [functions]
   node_bundler = "esbuild"
 
+# Rutas de acceso con correo/contraseña (SPA): sirven index.html.
+[[redirects]]
+  from = "/signin"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/signup"
+  to = "/index.html"
+  status = 200
+
 # Cabeceras de seguridad para los archivos estáticos de Netlify (la función
 # /api/* añade las suyas propias desde server/security.js).
 [[headers]]

@@ -10,12 +10,42 @@
     <link rel="apple-touch-icon" href="/favicon.png" />
   </head>
   <body class="auth-locked">
-    <!-- Pantalla de inicio de sesión (se muestra hasta iniciar sesión con Google) -->
+    <!-- Pantalla de inicio de sesión: Google o correo/contraseña (/signin y /signup) -->
     <div class="login-gate" id="loginGate" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
       <div class="login-card">
         <img class="login-logo" src="/logo.png" alt="Chess Global" draggable="false" />
         <h1 class="login-title" id="loginTitle">Chess <span>Global</span></h1>
-        <p class="login-sub" id="loginSub">Inicia sesión para empezar a jugar.</p>
+        <p class="login-sub" id="loginSub">Entra con tu correo o con Google.</p>
+
+        <div class="login-tabs" role="tablist" aria-label="Iniciar sesión o crear cuenta">
+          <a class="login-tab is-active" id="loginTabSignin" href="/signin" role="tab" aria-selected="true" aria-controls="loginForm">Iniciar sesión</a>
+          <a class="login-tab" id="loginTabSignup" href="/signup" role="tab" aria-selected="false" aria-controls="loginForm">Crear cuenta</a>
+        </div>
+
+        <form class="login-form" id="loginForm" data-mode="signin" novalidate>
+          <label class="login-field" for="loginEmail">
+            <span class="login-label">Correo electrónico</span>
+            <input class="login-input" type="email" id="loginEmail" name="email" autocomplete="email" inputmode="email" placeholder="tu@correo.com" maxlength="254" required />
+          </label>
+          <label class="login-field" for="loginPassword">
+            <span class="login-label">Contraseña</span>
+            <input class="login-input" type="password" id="loginPassword" name="password" autocomplete="current-password" placeholder="Mínimo 6 caracteres" maxlength="128" required />
+          </label>
+          <label class="login-field" id="loginConfirmField" for="loginPasswordConfirm" hidden>
+            <span class="login-label">Repite la contraseña</span>
+            <input class="login-input" type="password" id="loginPasswordConfirm" name="password_confirm" autocomplete="new-password" placeholder="Repite tu contraseña" maxlength="128" />
+          </label>
+          <button type="submit" class="login-submit" id="loginSubmitBtn">
+            <span id="loginSubmitLabel">Iniciar sesión</span>
+          </button>
+        </form>
+        <p class="login-error" id="loginError" role="alert" hidden></p>
+        <p class="login-status" id="loginStatus" role="status" aria-live="polite" hidden></p>
+        <p class="login-forgot-row" id="loginForgotRow">
+          <button type="button" class="login-link" id="loginForgotBtn">¿Olvidaste tu contraseña?</button>
+        </p>
+
+        <div class="login-divider" aria-hidden="true"><span>o</span></div>
         <button type="button" class="login-google" id="loginGoogleBtn" disabled>
           <svg class="login-google-icon" viewBox="0 0 48 48" width="20" height="20" aria-hidden="true">
             <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
@@ -25,8 +55,7 @@
           </svg>
           <span id="loginGoogleLabel">Comprobando sesión…</span>
         </button>
-        <p class="login-error" id="loginError" role="alert" hidden></p>
-        <p class="login-note">Al entrar por primera vez necesitas una cuenta de Google.</p>
+        <p class="login-note" id="loginNote">Puedes entrar con Google o con tu correo y contraseña.</p>
       </div>
     </div>
 

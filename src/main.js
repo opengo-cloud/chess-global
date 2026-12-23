@@ -29,8 +29,11 @@ import { avatarHtml, cleanLookIds, escHtml } from './profile-ui.js';
 import { createBackgroundChess } from './background-chess.js';
 import {
   checkCloudUsername,
+  sendPasswordReset,
+  signInWithEmail,
   signInWithGoogle,
   signOutGoogle,
+  signUpWithEmail,
   syncCloudAccount,
   syncCloudProfile,
   watchAuth,
@@ -128,6 +131,21 @@ const loginGoogleBtn = $('loginGoogleBtn');
 const loginGoogleLabel = $('loginGoogleLabel');
 const loginSubEl = $('loginSub');
 const loginErrorEl = $('loginError');
+const loginStatusEl = $('loginStatus');
+const loginForm = $('loginForm');
+const loginEmail = $('loginEmail');
+const loginPassword = $('loginPassword');
+const loginPasswordConfirm = $('loginPasswordConfirm');
+const loginConfirmField = $('loginConfirmField');
+const loginSubmitBtn = $('loginSubmitBtn');
+const loginSubmitLabel = $('loginSubmitLabel');
+const loginForgotRow = $('loginForgotRow');
+const loginForgotBtn = $('loginForgotBtn');
+const loginTabSignin = $('loginTabSignin');
+const loginTabSignup = $('loginTabSignup');
+const loginNoteEl = $('loginNote');
+let authMode = 'signin'; // 'signin' | 'signup'
+let authBusy = false;
 let currentUser = null; // { uid, email, name, avatar }
 let cloudSync = null; // respuesta del servidor (/api/cloud/login)
 let syncedUid = null;
@@ -2951,17 +2969,125 @@ showMenu('home');
 window.addEventListener('popstate', handleRouteChange);
 
 // ---------------------------------------------------------------- inicio de sesión
+function authRouteFromPath(pathname = window.location.pathname) {
+  const p = String(pathname || '').replace(/\/+$/, '').toLowerCase();
+  if (p === '/signup') return 'signup';
+  if (p === '/signin') return 'signin';
+  return '';
+}
+
+function cleanAuthUrl() {
+  if (!authRouteFromPath()) return;
+  try {
+    window.history.replaceState(null, '', `/${window.location.search}${window.location.hash}`);
+  } catch {
+    // sin historial
+  }
+}
+
+function clearAuthPasswords() {
+  if (loginPassword) loginPassword.value = '';
+  if (loginPasswordConfirm) loginPasswordConfirm.value = '';
+}
+
+function setAuthFeedback({ error = '', status = '' } = {}) {
+  if (loginErrorEl) {
+    loginErrorEl.textContent = error || '';
+    loginErrorEl.hidden = !error;
+  }
+  if (loginStatusEl) {
+    loginStatusEl.textContent = status || '';
+    loginStatusEl.hidden = !status;
+  }
+}
+
+function renderAuthSubmitLabel() {
+  if (!loginSubmitLabel) return;
+  if (authBusy) loginSubmitLabel.textContent = authMode === 'signup' ? 'Creando cuenta…' : 'Entrando…';
+  else loginSubmitLabel.textContent = authMode === 'signup' ? 'Crear cuenta' : 'Iniciar sesión';
+}
+
+function setAuthBusy(busy) {
+  authBusy = Boolean(busy);
+  if (loginSubmitBtn) loginSubmitBtn.disabled = authBusy;
+  if (loginForm) loginForm.setAttribute('aria-busy', String(authBusy));
+  for (const el of [loginEmail, loginPassword, loginPasswordConfirm, loginForgotBtn, loginGoogleBtn]) {
+    if (el) el.disabled = authBusy;
+  }
+  for (const tab of [loginTabSignin, loginTabSignup]) {
+    if (!tab) continue;
+    tab.setAttribute('aria-disabled', String(authBusy));
+    tab.classList.toggle('is-disabled', authBusy);
+  }
+  renderAuthSubmitLabel();
+}
+
+function renderAuthMode(mode) {
+  authMode = mode === 'signup' ? 'signup' : 'signin';
+  const signup = authMode === 'signup';
+  if (loginTabSignin) {
+    loginTabSignin.classList.toggle('is-active', !signup);
+    loginTabSignin.setAttribute('aria-selected', String(!signup));
+  }
+  if (loginTabSignup) {
+    loginTabSignup.classList.toggle('is-active', signup);
+    loginTabSignup.setAttribute('aria-selected', String(signup));
+  }
+  if (loginSubEl) {
+    loginSubEl.textContent = signup ? 'Crea tu cuenta con correo y contraseña.' : 'Entra con tu correo o con Google.';
+  }
+  if (loginConfirmField) loginConfirmField.hidden = !signup;
+  if (loginPasswordConfirm) loginPasswordConfirm.required = signup;
+  if (loginPassword) loginPassword.setAttribute('autocomplete', signup ? 'new-password' : 'current-password');
+  if (loginForgotRow) loginForgotRow.hidden = signup;
+  if (loginForm) loginForm.dataset.mode = authMode;
+  if (loginNoteEl) {
+    loginNoteEl.textContent = signup
+      ? 'Después podrás personalizar tu perfil, tu ropa y tu nombre de usuario.'
+      : 'Puedes entrar con Google o con tu correo y contraseña.';
+  }
+  renderAuthSubmitLabel();
+}
+
+function goAuthRoute(mode, { push = true, clear = true } = {}) {
+  if (authBusy) return;
+  const route = mode === 'signup' ? 'signup' : 'signin';
+  const target = `/${route}${window.location.search}${window.location.hash}`;
+  const current = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+  if (current !== target) {
+    try {
+      window.history[push ? 'pushState' : 'replaceState'](null, '', target);
+    } catch {
+      // sin historial
+    }
+  }
+  renderAuthMode(route);
+  setAuthFeedback({});
+  if (clear) clearAuthPasswords();
+}
+
 function showLoginGate() {
   document.body.classList.add('auth-locked');
   loginGateEl.hidden = false;
-  loginErrorEl.hidden = true;
   loginGoogleBtn.disabled = false;
   loginGoogleLabel.textContent = 'Continuar con Google';
-  loginSubEl.textContent = 'Inicia sesión para empezar a jugar.';
-  try {
-    loginGoogleBtn.focus({ preventScroll: true });
-  } catch {
-    // sin foco
+  // Si no hay ruta de acceso, se usa /signin (sin perder ?query ni #perfil).
+  if (!authRouteFromPath()) {
+    try {
+      window.history.replaceState(null, '', `/signin${window.location.search}${window.location.hash}`);
+    } catch {
+      // sin historial
+    }
+  }
+  renderAuthMode(authRouteFromPath() || 'signin');
+  setAuthFeedback({});
+  if (!authBusy && window.innerWidth > 700) {
+    const focusTarget = loginEmail && !loginEmail.value ? loginEmail : loginGoogleBtn;
+    try {
+      focusTarget.focus({ preventScroll: true });
+    } catch {
+      // sin foco
+    }
   }
 }
 
@@ -3014,6 +3140,7 @@ function handleAuthUser(user) {
     }
     setProfileOwnerUid(user.uid);
 
+    cleanAuthUrl();
     hideLoginGate();
     if (menu) {
       menu.refreshConfig();
@@ -3087,21 +3214,149 @@ function handleAuthUser(user) {
 }
 
 loginGoogleBtn.addEventListener('click', async () => {
-  if (loginGoogleBtn.disabled) return;
-  loginErrorEl.hidden = true;
-  loginGoogleBtn.disabled = true;
+  if (loginGoogleBtn.disabled || authBusy) return;
+  setAuthFeedback({});
+  setAuthBusy(true);
   loginGoogleLabel.textContent = 'Conectando con Google…';
   try {
     const user = await signInWithGoogle();
     handleAuthUser(user);
   } catch (err) {
-    loginGoogleBtn.disabled = false;
+    setAuthFeedback({ error: err?.message || 'No se pudo iniciar sesión con Google. Inténtalo de nuevo.' });
+    if (window.innerWidth > 700) {
+      try {
+        loginGoogleBtn.focus({ preventScroll: true });
+      } catch {
+        // sin foco
+      }
+    }
+  } finally {
+    setAuthBusy(false);
     loginGoogleLabel.textContent = 'Continuar con Google';
-    loginErrorEl.textContent = err?.message || 'No se pudo iniciar sesión con Google. Inténtalo de nuevo.';
-    loginErrorEl.hidden = false;
-    loginGoogleBtn.focus({ preventScroll: true });
   }
 });
 
-// Al cargar: si ya había sesión de Google se entra directo; si no, se muestra el login.
+loginTabSignin?.addEventListener('click', (event) => {
+  event.preventDefault();
+  goAuthRoute('signin');
+});
+loginTabSignup?.addEventListener('click', (event) => {
+  event.preventDefault();
+  goAuthRoute('signup');
+});
+
+loginForm?.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  if (authBusy) return;
+  setAuthFeedback({});
+  const email = String(loginEmail?.value || '').trim().toLowerCase();
+  const password = String(loginPassword?.value || '');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    setAuthFeedback({ error: 'Escribe un correo electrónico válido.' });
+    try {
+      loginEmail?.focus();
+    } catch {
+      // sin foco
+    }
+    return;
+  }
+  if (password.length < 6) {
+    setAuthFeedback({ error: 'La contraseña debe tener al menos 6 caracteres.' });
+    try {
+      loginPassword?.focus();
+    } catch {
+      // sin foco
+    }
+    return;
+  }
+  if (password.length > 128) {
+    setAuthFeedback({ error: 'La contraseña es demasiado larga.' });
+    try {
+      loginPassword?.focus();
+    } catch {
+      // sin foco
+    }
+    return;
+  }
+  if (authMode === 'signup' && password !== String(loginPasswordConfirm?.value || '')) {
+    setAuthFeedback({ error: 'Las contraseñas no coinciden.' });
+    try {
+      loginPasswordConfirm?.focus();
+    } catch {
+      // sin foco
+    }
+    return;
+  }
+  setAuthBusy(true);
+  try {
+    const user = authMode === 'signup'
+      ? await signUpWithEmail(email, password)
+      : await signInWithEmail(email, password);
+    clearAuthPasswords();
+    handleAuthUser(user);
+  } catch (err) {
+    setAuthFeedback({ error: err?.message || 'No se pudo completar el inicio de sesión. Inténtalo de nuevo.' });
+    const focusEl = err?.code === 'auth/wrong-password' || err?.code === 'auth/invalid-credential'
+      ? loginPassword
+      : loginEmail;
+    try {
+      focusEl?.focus();
+    } catch {
+      // sin foco
+    }
+  } finally {
+    setAuthBusy(false);
+  }
+});
+
+loginForgotBtn?.addEventListener('click', async () => {
+  if (authBusy) return;
+  setAuthFeedback({});
+  const email = String(loginEmail?.value || '').trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    setAuthFeedback({ error: 'Escribe primero tu correo electrónico arriba y vuelve a pulsar.' });
+    try {
+      loginEmail?.focus();
+    } catch {
+      // sin foco
+    }
+    return;
+  }
+  loginForgotBtn.disabled = true;
+  const previousLabel = loginForgotBtn.textContent;
+  loginForgotBtn.textContent = 'Enviando…';
+  try {
+    await sendPasswordReset(email);
+    setAuthFeedback({
+      status: `Te hemos enviado un correo a ${email} para restablecer la contraseña. Revisa también la carpeta de spam.`,
+    });
+  } catch (err) {
+    setAuthFeedback({ error: err?.message || 'No se pudo enviar el correo de recuperación. Inténtalo de nuevo.' });
+  } finally {
+    loginForgotBtn.disabled = false;
+    loginForgotBtn.textContent = previousLabel || '¿Olvidaste tu contraseña?';
+  }
+});
+
+window.addEventListener('popstate', () => {
+  if (currentUser) {
+    if (authRouteFromPath()) cleanAuthUrl();
+    return;
+  }
+  if (!authRouteFromPath()) {
+    try {
+      window.history.replaceState(null, '', `/signin${window.location.search}${window.location.hash}`);
+    } catch {
+      // sin historial
+    }
+  }
+  renderAuthMode(authRouteFromPath() || 'signin');
+  setAuthFeedback({});
+  clearAuthPasswords();
+});
+
+// Estado inicial del formulario de acceso antes de que Firebase resuelva la sesión.
+renderAuthMode(authRouteFromPath() || 'signin');
+
+// Al cargar: si ya había sesión se entra directo; si no, se muestra el login.
 watchAuth(handleAuthUser);

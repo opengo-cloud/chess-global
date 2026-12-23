@@ -6,7 +6,7 @@ Ajedrez web con estilo dibujado (madera oscura, contornos de tinta y sombras dur
 
 - Partidas contra 5 rivales con IA (Lucas, Ian, Lucy, Sofia y Julio) con comentarios y reloj de 30 s por turno.
 - Tutorial interactivo, tienda de «Ropa» (estilos/colores de piezas y tableros), perfil público y búsqueda de jugadores.
-- Inicio de sesión con Google (Firebase Auth).
+- Inicio de sesión con Google o con correo/contraseña (Firebase Auth), con rutas `/signin` y `/signup`, recuperación de contraseña y registro de cuenta.
 - Multijugador: Online Mode (emparejamiento), salas de 2 jugadores con «Todo listo», partidas sincronizadas con reloj de turno, avisos de desconexión/cancelación y botón «Terminar Partida» en salas.
 - Seguidores reales y amistad (seguir mutuo), invitaciones con aceptar/rechazar.
 - Buzón de notificaciones con insignia `1..9` / `9+`, actualizar y borrar, y aviso «Te ha llegado una notificación».

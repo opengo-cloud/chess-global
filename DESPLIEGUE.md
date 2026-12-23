@@ -85,6 +85,8 @@ a ningún registro público.
    se activan solas si llega `X-Forwarded-Proto: https` (o TLS directo).
 2. En **Firebase Authentication → Dominios autorizados** añade el dominio publicado para
    que funcione el botón de Google.
+3. En **Firebase Authentication → Sign-in method** activa **Correo electrónico/contraseña
+   (Email/Password)** para que funcionen `/signin`, `/signup` y la recuperación de contraseña.
 3. En Supabase ya debes tener ejecutado `supabase/schema.sql` (incluye `chess_notifications`).
 4. Comprueba `https://tu-dominio/api/cloud/health` → debe responder `ok:true` sin mostrar claves.
 5. No compartas `.env` ni lo subas a Git; si alguna clave se filtra, rótala.

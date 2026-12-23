@@ -1,13 +1,17 @@
-// Inicio de sesión con Google (Firebase Auth) y sincronización de la cuenta con
-// el servidor (Supabase). La configuración de Firebase es pública (web app); la
-// secret key de Supabase vive solo en el servidor.
+// Inicio de sesión con Google o correo/contraseña (Firebase Auth) y sincronización
+// de la cuenta con el servidor (Supabase). La configuración de Firebase es pública
+// (web app); la secret key de Supabase vive solo en el servidor.
 import { initializeApp } from 'firebase/app';
 import {
   GoogleAuthProvider,
+  createUserWithEmailAndPassword,
   getAuth,
   onAuthStateChanged,
+  sendPasswordResetEmail,
+  signInWithEmailAndPassword,
   signInWithPopup,
   signOut,
+  updateProfile,
 } from 'firebase/auth';
 
 const firebaseConfig = {
@@ -77,6 +81,89 @@ export async function signInWithGoogle() {
     return result.user;
   } catch (err) {
     const error = new Error(googleErrorMessage(err));
+    error.code = err?.code || '';
+    throw error;
+  }
+}
+
+function emailErrorMessage(err, fallback) {
+  const code = err?.code || '';
+  switch (code) {
+    case 'auth/invalid-email':
+    case 'auth/missing-email':
+      return 'El correo electrónico no es válido.';
+    case 'auth/missing-password':
+      return 'Escribe tu contraseña.';
+    case 'auth/weak-password':
+      return 'La contraseña debe tener al menos 6 caracteres.';
+    case 'auth/email-already-in-use':
+      return 'Ya existe una cuenta con ese correo. Prueba a iniciar sesión.';
+    case 'auth/user-not-found':
+      return 'No existe ninguna cuenta con ese correo.';
+    case 'auth/wrong-password':
+      return 'La contraseña no es correcta.';
+    case 'auth/invalid-credential':
+      return 'Correo o contraseña incorrectos.';
+    case 'auth/user-disabled':
+      return 'Esta cuenta está desactivada.';
+    case 'auth/too-many-requests':
+      return 'Demasiados intentos. Espera un momento e inténtalo de nuevo.';
+    case 'auth/network-request-failed':
+      return 'No hay conexión con el servicio de inicio de sesión. Revisa tu internet.';
+    case 'auth/operation-not-allowed':
+      return 'El acceso con correo y contraseña no está activado en Firebase. Actívalo en Authentication → Sign-in method → Email/Password.';
+    case 'auth/unauthorized-domain':
+      return 'Este dominio no está autorizado en Firebase para iniciar sesión.';
+    case 'auth/account-exists-with-different-credential':
+      return 'Ya existe una cuenta con ese correo usando otro método de acceso.';
+    default:
+      return fallback;
+  }
+}
+
+function cleanEmail(raw) {
+  return String(raw || '').trim().toLowerCase();
+}
+
+export async function signInWithEmail(email, password) {
+  if (!auth) throw new Error('No se pudo iniciar el servicio de acceso. Recarga la página.');
+  try {
+    const result = await signInWithEmailAndPassword(auth, cleanEmail(email), String(password || ''));
+    return result.user;
+  } catch (err) {
+    const error = new Error(emailErrorMessage(err, 'No se pudo iniciar sesión. Inténtalo de nuevo.'));
+    error.code = err?.code || '';
+    throw error;
+  }
+}
+
+export async function signUpWithEmail(email, password) {
+  if (!auth) throw new Error('No se pudo iniciar el servicio de acceso. Recarga la página.');
+  const clean = cleanEmail(email);
+  try {
+    const result = await createUserWithEmailAndPassword(auth, clean, String(password || ''));
+    const user = result.user;
+    // Nombre de usuario inicial a partir del correo; luego se puede cambiar en Perfil.
+    const prefix = clean.split('@')[0].replace(/[^a-z0-9_]/gi, '').slice(0, 16).toLowerCase() || 'jugador';
+    try {
+      await updateProfile(user, { displayName: prefix });
+    } catch {
+      // Si falla, se usará el nombre por defecto del perfil.
+    }
+    return auth.currentUser || user;
+  } catch (err) {
+    const error = new Error(emailErrorMessage(err, 'No se pudo crear la cuenta. Inténtalo de nuevo.'));
+    error.code = err?.code || '';
+    throw error;
+  }
+}
+
+export async function sendPasswordReset(email) {
+  if (!auth) throw new Error('No se pudo iniciar el servicio de acceso. Recarga la página.');
+  try {
+    await sendPasswordResetEmail(auth, cleanEmail(email));
+  } catch (err) {
+    const error = new Error(emailErrorMessage(err, 'No se pudo enviar el correo de recuperación. Inténtalo de nuevo.'));
     error.code = err?.code || '';
     throw error;
   }
