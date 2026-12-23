@@ -43,6 +43,11 @@ export function applyOnlineSettings(raw) {
   return getOnlineSettings();
 }
 
+// Tiempo máximo de espera de una petición online. En móvil una conexión puede
+// quedarse colgada sin responder; sin este límite el sondeo de la partida se
+// bloqueaba para siempre y no se veían las jugadas del rival.
+const REQUEST_TIMEOUT_MS = 10000;
+
 export async function onlineRequest(path, payload = {}) {
   const user = currentUser;
   if (!user) return { ok: false, error: 'no_auth' };
@@ -53,15 +58,21 @@ export async function onlineRequest(path, payload = {}) {
   } catch {
     return { ok: false, error: 'no_auth' };
   }
+  const controller = typeof AbortController === 'function' ? new AbortController() : null;
+  const timeoutId = controller ? setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS) : null;
   let res;
   try {
     res = await fetch(`/api/online${path}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ ...payload, idToken }),
+      cache: 'no-store',
+      signal: controller ? controller.signal : undefined,
     });
   } catch {
     return { ok: false, error: 'network' };
+  } finally {
+    if (timeoutId) clearTimeout(timeoutId);
   }
   let data = null;
   try {

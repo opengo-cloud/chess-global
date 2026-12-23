@@ -1708,7 +1708,9 @@ function clearOnlinePieceLooks() {
 function stopOnlineSession() {
   if (online) {
     clearTimeout(online.pollTimer);
+    clearTimeout(online.moveTimeout);
     online.pollTimer = null;
+    online.moveTimeout = null;
     online.token = (online.token || 0) + 1;
     clearOnlinePieceLooks();
   }
@@ -1881,6 +1883,9 @@ async function onlinePollOnce(token) {
     flashHint('La partida online ya no está disponible.', 3200);
   } else {
     online.failCount = (online.failCount || 0) + 1;
+    // Tras varios fallos seguidos (red móvil inestable) se fuerza una
+    // reconstrucción completa desde el servidor en cuanto vuelva la conexión.
+    if (online.failCount >= 3) online.needsResync = true;
   }
 }
 
@@ -1979,10 +1984,27 @@ function commitOnlinePlayerMove(request) {
   online.appliedMoves = (Number(online.appliedMoves) || 0) + 1;
   online.seq = (Number(online.seq) || 0) + 1;
   onlineTurnSetup(); // pasa a «pensando» (turno del rival) y programa el sondeo
+  // Red móvil colgada: si la respuesta no llega a tiempo, se deja de esperar y
+  // se vuelve a pedir el estado real al servidor (el sondeo no queda bloqueado).
+  clearTimeout(online.moveTimeout);
+  online.moveTimeout = setTimeout(() => {
+    online.moveTimeout = null;
+    if (!online || online.token !== token || online.gameId !== myGameId || gameOver) return;
+    if (!online.sending) return;
+    online.sending = false;
+    online.needsResync = true;
+    onlinePollOnce(token).then(() => {
+      if (online && online.token === token && !gameOver && screen === 'game' && gameMode === 'online' && !online.pollTimer) {
+        scheduleOnlinePoll();
+      }
+    });
+  }, 8000);
 
   (async () => {
     const res = await sendGameMove(myGameId, { from: request.from, to: request.to, promotion: request.promotion });
     if (!online || online.token !== token || online.gameId !== myGameId || gameOver) return;
+    clearTimeout(online.moveTimeout);
+    online.moveTimeout = null;
     online.sending = false;
     if (res?.ok && res.game) {
       syncOnlineState(res.game);
@@ -2665,6 +2687,12 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') syncOnFocus();
 });
 window.addEventListener('focus', syncOnFocus);
+// Móvil: al volver desde otra app (bfcache) o al recuperar la red, se sincroniza
+// al momento sin esperar al siguiente sondeo.
+window.addEventListener('pageshow', (e) => {
+  if (e.persisted) syncOnFocus();
+});
+window.addEventListener('online', syncOnFocus);
 
 // ---------------------------------------------------------------- búsqueda de partida online
 // Para el sondeo de la búsqueda sin tocar la cola (leaveQueue=false) o saliendo de ella.
