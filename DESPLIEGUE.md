@@ -52,6 +52,10 @@ Clear cache and deploy site) para que la función y las cabeceras se apliquen.
 
 > Si añades las variables después del primer deploy, vuelve a desplegar. No pongas
 > las claves en el repositorio ni en el formulario de build.
+>
+> `netlify.toml` ya excluye del escáner de secretos los valores públicos
+> `OUTNODE_BASE_URL`, `OUTNODE_MODEL` y `FIREBASE_API_KEY` (no son secretos reales);
+> `OUTNODE_API_KEY` y `SUPABASE_SECRET_KEY` siguen protegidas y escaneadas.
 
 ## Opción A: comando Node
 

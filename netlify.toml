@@ -5,6 +5,9 @@
 
 [build.environment]
   NODE_VERSION = "22"
+  # Valores públicos (no son secretos): URL/modelo de OutNode y la Web API key
+  # pública de Firebase Auth. El resto de claves siguen siendo escaneadas.
+  SECRETS_SCAN_OMIT_KEYS = "OUTNODE_BASE_URL,OUTNODE_MODEL,FIREBASE_API_KEY"
 
 [functions]
   node_bundler = "esbuild"
