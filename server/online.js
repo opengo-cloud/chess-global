@@ -136,21 +136,38 @@ export function createOnlineHandler(config = {}) {
     Object.entries(routeLimits).map(([path, max]) => [path, createRateLimiter({ windowMs: 60_000, max })]),
   );
 
-  // Presencia: última vez que cada usuario llamó al servidor. Sirve para detectar
-  // que alguien ya no está en la app (cerró la pestaña, perdió la conexión…) y
-  // cancelar su partida o marcarlo como «Desconectado» en la sala.
-  const PRESENCE_TIMEOUT_MS = Math.max(200, Number(config.presenceTimeoutMs) || 25000);
+  // Presencia compartida: además de la caché en memoria, se guarda last_seen_at
+  // en Supabase. En serverless (Netlify) cada petición puede caer en una instancia
+  // distinta; sin esto una instancia cree desconectado al rival aunque esté jugando.
+  const PRESENCE_TIMEOUT_MS = Math.max(200, Number(config.presenceTimeoutMs) || 90000);
+  const PRESENCE_WRITE_MS = Math.min(10000, Math.max(500, Math.floor(PRESENCE_TIMEOUT_MS / 5)));
+  const PRESENCE_CACHE_MS = Math.min(5000, Math.max(300, Math.floor(PRESENCE_TIMEOUT_MS / 6)));
   const userSeen = new Map();
+  const presenceCache = new Map();
 
-  function isUserDisconnected(otherUid, now = Date.now()) {
+  async function isUserDisconnected(otherUid, now = Date.now()) {
     if (!otherUid) return false;
-    if (!userSeen.has(otherUid)) {
-      // Primer aviso tras un reinicio del servidor: se da un margen antes de
-      // considerarlo desconectado (su siguiente sondeo lo pondrá al día).
-      userSeen.set(otherUid, now);
+    const localSeen = userSeen.get(otherUid) || 0;
+    if (localSeen && now - localSeen <= PRESENCE_TIMEOUT_MS) return false;
+    const cached = presenceCache.get(otherUid);
+    if (cached && now - cached.fetchedAt <= PRESENCE_CACHE_MS) {
+      return cached.lastSeenAt ? now - cached.lastSeenAt > PRESENCE_TIMEOUT_MS : false;
+    }
+    try {
+      const rows = await rest(
+        `chess_profiles?firebase_uid=eq.${enc(otherUid)}&select=last_seen_at,updated_at,created_at&limit=1`,
+      );
+      const row = Array.isArray(rows) && rows[0] ? rows[0] : null;
+      if (!row) return false; // perfil aún no disponible: no cortar por las dudas
+      const lastSeen = Date.parse(row.last_seen_at || row.updated_at || row.created_at || '') || 0;
+      presenceCache.set(otherUid, { fetchedAt: now, lastSeenAt: lastSeen });
+      if (lastSeen && lastSeen > localSeen) userSeen.set(otherUid, lastSeen);
+      if (!lastSeen) return false; // sin dato de presencia: se da margen
+      return now - lastSeen > PRESENCE_TIMEOUT_MS;
+    } catch {
+      // Si Supabase falla un momento, no se cancela ninguna partida por falso positivo.
       return false;
     }
-    return now - userSeen.get(otherUid) > PRESENCE_TIMEOUT_MS;
   }
 
   // Persistencia de salas: una sala se mantiene aunque los jugadores recarguen o
@@ -161,17 +178,22 @@ export function createOnlineHandler(config = {}) {
   const profileSeenAt = new Map();
   let lastRoomCleanupAt = 0;
 
-  // Guarda en Supabase (como mucho cada 10 min por usuario) la última vez que se
-  // le vio conectado; sirve para borrar salas abandonadas tras 2 días.
-  function touchProfileSeen(uid) {
+  // Guarda en Supabase (como mucho cada PRESENCE_WRITE_MS) la última señal de vida.
+  async function touchPresence(uid) {
     const now = Date.now();
-    if (now - (profileSeenAt.get(uid) || 0) < 10 * 60 * 1000) return;
+    if (now - (profileSeenAt.get(uid) || 0) < PRESENCE_WRITE_MS) return;
     profileSeenAt.set(uid, now);
-    rest(`chess_profiles?firebase_uid=eq.${enc(uid)}`, {
-      method: 'PATCH',
-      body: { last_seen_at: new Date(now).toISOString() },
-      prefer: 'return=minimal',
-    }).catch(() => {});
+    userSeen.set(uid, now);
+    presenceCache.set(uid, { fetchedAt: now, lastSeenAt: now });
+    try {
+      await rest(`chess_profiles?firebase_uid=eq.${enc(uid)}`, {
+        method: 'PATCH',
+        body: { last_seen_at: new Date(now).toISOString() },
+        prefer: 'return=minimal',
+      });
+    } catch {
+      // Sin conexión con Supabase: se reintenta en la próxima petición.
+    }
   }
 
   // Reloj de turno en partidas online: 30 s por jugada (igual que contra la IA).
@@ -561,8 +583,12 @@ export function createOnlineHandler(config = {}) {
     // En una sala abierta (los dos ya aceptaron), si alguien deja de dar señales
     // se marca como «Desconectado» en su ficha.
     const now = Date.now();
-    const hostDisconnected = room.status === 'open' && isUserDisconnected(room.host_uid, now);
-    const guestDisconnected = room.status === 'open' && isUserDisconnected(room.guest_uid, now);
+    const [hostDisconnected, guestDisconnected] = room.status === 'open'
+      ? await Promise.all([
+        isUserDisconnected(room.host_uid, now),
+        isUserDisconnected(room.guest_uid, now),
+      ])
+      : [false, false];
     let game = null;
     if (room.game_id) {
       const gameRow = await getGame(room.game_id);
@@ -674,9 +700,10 @@ export function createOnlineHandler(config = {}) {
       const routeLimited = routeLimiter.check(uid);
       if (!routeLimited.ok) return sendRateLimited(res, routeLimited.retryAfterMs);
     }
-    // Cualquier petición autenticada cuenta como señal de presencia.
+    // Cualquier petición autenticada cuenta como señal de presencia (también
+    // compartida en Supabase para que la vean las demás instancias).
     userSeen.set(uid, Date.now());
-    touchProfileSeen(uid);
+    await touchPresence(uid);
 
     // ---------------- ajustes MultiJugador
     if (pathname === '/settings') {
@@ -890,7 +917,7 @@ export function createOnlineHandler(config = {}) {
         // señales (cerró la app, se quedó sin conexión…), se cancela por desconexión.
         if (gameRow.status === 'active') {
           const otherUid = gameRow.white_uid === uid ? gameRow.black_uid : gameRow.white_uid;
-          if (isUserDisconnected(otherUid)) {
+          if (await isUserDisconnected(otherUid)) {
             gameRow = await abortGame(gameRow, { winnerUid: uid, reason: 'disconnect' });
           } else if (turnRemainingMs(gameRow.id) <= 0) {
             // Se agotó el tiempo del turno: pasa el turno o se juega una jugada
